@@ -1,7 +1,7 @@
 import tf, { input } from '@tensorflow/tfjs';
 
 
-async function trainModel(inputXs, outputYs) {
+async function  trainModel(inputXs, outputYs) {
         const model = tf.sequential()
 
         //primeira cadam da rede
@@ -42,15 +42,25 @@ async function trainModel(inputXs, outputYs) {
                 verbose: 0,
                 epochs: 100,
                 shuffle: true,
-                callbacks:{
+                /*callbacks:{
                     onEpochEnd: (epoch, log) => console.log(
                         `Epoch: ${epoch}: loss = ${log.loss}`
 
                     )
-                }
+                }*/
             }
         )
         return model
+}
+
+async function predict(model, pessoa) {
+    //transforma  o arry js para p tensor
+    const tfInput = tf.tensor2d(pessoa)
+
+    // fazer o vetor de 3  probabilidade 
+    const pred = model.predict(tfInput)
+    const predArray = await pred.array()
+    return predArray[0].map((prob,index)=>({prob, index}))
 }
 
  const tensorPessoasNormalizada = [
@@ -73,4 +83,26 @@ async function trainModel(inputXs, outputYs) {
  //inputXs.print();
  //outputYs.print();
 
- const model =  trainModel(inputXs, outputYs)
+ const model = await trainModel(inputXs, outputYs)
+
+ const pessoa = {nome: 'ze', idade: 28 , cor: 'verde', localizacao: "Curitiba"}
+ // normalizando a idade da nvoa pessoa utilizando o mesmo padrao
+ // exemplo : idade _min 25, idade_max = 40 entao (28 - 25) / (40 -25) =0.2
+ const pessoaTensornormalizado =[
+    [
+        0.2, //idade noramlizada
+        0,   // cor azul
+        0,   // cor vermelha
+        1,   // cpr verde
+        1,   // localizacao  sao paulo  
+        0,   // localizacao  rio   
+        0,   // localizacao  curitiba
+
+    ]
+ ]
+  const predctions = await predict(model, tensorPessoasNormalizada)
+  const results = predctions.sort((a,b) => b.prob - a.prob)
+                            .map(p => `${labelsNomes[p.index]} (${(p.prob *100).toFixed(2)}%)`)
+                            .join('\n')
+                            
+                            console.log(results)
